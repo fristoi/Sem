@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Журнал перегона Homecraft</title>
+<style>
+  :root {
+    --bg: #121417;
+    --card: #1c1f24;
+    --border: #2e333b;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #3fb950;
+    --accent-dim: #1b4721;
+    --warn: #d29922;
+    --danger: #f85149;
+    --blue: #58a6ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding-bottom: 80px;
+  }
+  header {
+    background: #16181d;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  h1 { font-size: 18px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .badge { font-size: 11px; background: var(--accent-dim); color: var(--accent); padding: 3px 8px; border-radius: 12px; font-weight: 600; }
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    margin-top: 12px;
+    padding-bottom: 2px;
+  }
+  .tab-btn {
+    flex: 1;
+    min-width: 78px;
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 9px 6px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .tab-btn.active {
+    background: var(--blue);
+    color: #0d1117;
+    border-color: var(--blue);
+  }
+  .container { max-width: 720px; margin: 0 auto; padding: 14px; }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 15px; margin-bottom: 10px; color: var(--blue); display: flex; justify-content: space-between; align-items: center; }
+  .card h3 { font-size: 14px; margin: 12px 0 6px; color: var(--warn); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { margin-bottom: 10px; }
+  label.lbl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input[type="number"], input[type="text"], input[type="date"], textarea {
+    width: 100%;
+    background: #0d1117;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+  }
+  input:focus, textarea:focus { border-color: var(--blue); }
+  .calc-box {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    font-size: 14px;
+  }
+  .calc-row { display: flex; justify-content: space-between; padding: 3px 0; }
+  .calc-val { font-weight: 700; color: var(--accent); }
+  .progress-wrap { background: #0d1117; height: 8px; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+  .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s; }
+  .check-item {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    accent-color: var(--accent);
+  }
+  .check-item.done .check-text { color: var(--muted); text-decoration: line-through; }
+  .check-title { font-weight: 600; font-size: 14px; color: var(--text); display: block; margin-bottom: 2px; }
+  .check-desc { font-size: 13px; color: var(--muted); display: block; }
+  .check-item.done .check-title { color: var(--muted); }
+  .warn-box {
+    background: rgba(248, 81, 73, 0.12);
+    border: 1px solid var(--danger);
+    color: #ffa198;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  .btn {
+    display: inline-block;
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 6px;
+  }
+  .btn-primary { background: var(--accent); color: #0d1117; }
+  .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+  .history-item {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .history-del {
+    background: transparent;
+    border: none;
+    color: var(--danger);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>
+    <span>🔥 Перегон Homecraft</span>
+    <span class="badge" id="saveBadge">Сохранено</span>
+  </h1>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="openTab('tab-passport', this)">Паспорт</button>
+    <button class="tab-btn" onclick="openTab('tab-braga', this)">Брага</button>
+    <button class="tab-btn" onclick="openTab('tab-p1', this)">1-й перегон</button>
+    <button class="tab-btn" onclick="openTab('tab-p2', this)">2-й перегон</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ВКЛАДКА 1: ПАСПОРТ И КАЛЬКУЛЯТОР -->
+  <div id="tab-passport" class="tab-pane active">
+    <div class="card">
+      <h2>Текущая партия</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label class="lbl">Название / № партии</label>
+          <input type="text" id="batchName" placeholder="Сахарная №1" oninput="saveAll()">
+        </div>
+        <div class="field">
+          <label class="lbl">Дата постановки</label>
+          <input type="date" id="batchDate" oninput="saveAll()">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label class="lbl">Сахар (кг)</label>
+          <input type="number" step="0.1" id="sugarKg" value="8" oninput="recalc(); saveAll()">
+        </div>
+        <div class="field">
+          <label class="lbl">Вода в брагу (л)</label>
+          <input type="number" step="0.1" id="bragaWater" value="32" oninput="recalc(); saveAll()">
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl">Дрожжи</label>
+        <input type="text" id="yeast" value="Турбо (1 пачка на 25-35 л)" oninput="saveAll()">
+      </div>
+      <div class="calc-box">
+        <div class="calc-row"><span>Объём затора (~):</span><span class="calc-val" id="outZator">36.8 л</span></div>
+        <div class="calc-row"><span>Гидромодуль:</span><span class="calc-val" id="outHydro">1 : 4.0</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Итоги 1-го перегона (Спирт-сырец)</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label class="lbl">Получено сырца (л)</label>
+          <input type="number" step="0.1" id="ssVol" value="16.1" oninput="recalc(); saveAll()">
+        </div>
+        <div class="field">
+          <label class="lbl">Крепость сырца (%)</label>
+          <input type="number" step="0.5" id="ssStr" value="43" oninput="recalc(); saveAll()">
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl">Разбавить сырец перед 2-м до (%)</label>
+        <input type="number" step="1" id="ssTarget" value="22" oninput="recalc(); saveAll()">
+      </div>
+      <div class="calc-box">
+        <div class="calc-row"><span>Чистый спирт (АС) в баке:</span><span class="calc-val" id="outAS">6.92 л</span></div>
+        <div class="calc-row"><span>Нужно воды для разбавления:</span><span class="calc-val" id="outDiluteWater">15.36 л</span></div>
+        <div class="calc-row"><span>Итоговый объём в кубе:</span><span class="calc-val" id="outCubeVol">31.46 л</span></div>
+        <div class="calc-row"><span>Расчёт голов (100 мл / 1 л АС):</span><span class="calc-val" id="outHeads">692 мл</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Итоги 2-го перегона и сортировка</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label class="lbl">Отобрано тела (л)</label>
+          <input type="number" step="0.1" id="bodyVol" value="5.4" oninput="recalc(); saveAll()">
+        </div>
+        <div class="field">
+          <label class="lbl">Крепость тела (%)</label>
+          <input type="number" step="0.5" id="bodyStr" value="92" oninput="recalc(); saveAll()">
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl">Целевая крепость напитка (%)</label>
+        <input type="number" step="1" id="drinkTarget" value="45" oninput="recalc(); saveAll()">
+      </div>
+      <div class="calc-box">
+        <div class="calc-row"><span>Влить СПИРТ В ВОДУ. Воды нужно:</span><span class="calc-val" id="outSortWater">5.64 л</span></div>
+        <div class="calc-row"><span>Примерный выход напитка (~):</span><span class="calc-val" id="outSortTotal">10.85 л</span></div>
+      </div>
+      <div class="field" style="margin-top:10px;">
+        <label class="lbl">Заметки к партии</label>
+        <textarea id="notes" rows="2" placeholder="Показания температуры, особенности отбора..." oninput="saveAll()"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="archiveBatch()">💾 Сохранить партию в историю</button>
+      <button class="btn btn-danger" onclick="resetCurrent()">↺ Сбросить все галочки</button>
+    </div>
+
+    <div class="card">
+      <h2>История партий</h2>
+      <div id="historyList"><span style="color:var(--muted);font-size:13px;">Пока нет сохранённых партий.</span></div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 2: БРАГА -->
+  <div id="tab-braga" class="tab-pane">
+    <div class="card">
+      <h2>Постановка и осветление браги <span id="prog-braga-txt" style="font-size:12px;color:var(--muted);">0/9</span></h2>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-braga"></div></div>
+      <div id="list-braga"></div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 3: 1-Й ПЕРЕГОН -->
+  <div id="tab-p1" class="tab-pane">
+    <div class="card">
+      <h2>Первый перегон (Pot-Still) <span id="prog-p1-txt" style="font-size:12px;color:var(--muted);">0/8</span></h2>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-p1"></div></div>
+      <div id="list-p1"></div>
+      <div class="warn-box">
+        <strong>ТБ:</strong> Не нагревайте пустой или негерметичный куб. Не накрывайте и не затыкайте трубку связи с атмосферой (ТСА). Пробуйте продукт только после разбавления.
+      </div>
+    </div>
+  </div>
+
+  <!-- ВКЛАДКА 4: 2-Й ПЕРЕГОН -->
+  <div id="tab-p2" class="tab-pane">
+    <div class="card">
+      <h2>Второй перегон (Ректификация Homecraft) <span id="prog-p2-txt" style="font-size:12px;color:var(--muted);">0/11</span></h2>
+      <div class="progress-wrap"><div class="progress-bar" id="prog-p2"></div></div>
+      <div id="list-p2"></div>
+      <div class="warn-box">
+        <strong>Головы пить запрещено!</strong> Всегда вливайте <strong>спирт в воду</strong> (не наоборот), чтобы избежать помутнения. Отдых в стекле 3–5 дней.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const STEPS = {
+  braga: [
+    ["1. Гидромодуль 1:4", "На 8 кг сахара — 32 л чистой воды и 1 пачка спиртовых турбо-дрожжей (на 25–35 л). Объём затора ~36,8 л."],
+    ["2. Сначала тёплая вода", "Залейте в чистую флягу воду температурой 28–30°C (не кипяток и не ледяную)."],
+    ["3. Растворение сахара", "Всыпьте сахар и тщательно размешайте до полного растворения кристаллов."],
+    ["4. Внесение турбо-дрожжей", "Рассыпьте пачку по поверхности, дайте 10–15 мин размокнуть, аккуратно перемешайте. Закройте крышку с гидрозатвором."],
+    ["5. Активное брожение", "Держите при 22–26°C (3–5 дней). Готовность: гидрозатвор замолчал, шипение прекратилось, брага горькая без сладости."],
+    ["6. Осветление в холоде (+2…+10°C)", "Вынесите флягу в прохладное место на 1,5–2 суток (не замораживая!). Дрожжи осядут плотным слоем."],
+    ["7. Осветление в тепле (+20…+25°C)", "Если холодного места нет, оставьте в покое на 3–5 дней под закрытой крышкой."],
+    ["8. Ускоренное бентонитом (по желанию)", "1 ст. л. бентонита развести в стакане горячей воды до жидкой сметаны, влить в брагу — осядет за 12–24 ч."],
+    ["9. Аккуратный слив (декантация)", "Слейте светлую брагу через шланг, оставив 2–3 см серой гущи на дне. Не заливайте осадок в куб!"]
+  ],
+  p1: [
+    ["1. Заливка браги", "Осветлённую брагу в куб (не выше 3/4 объёма). Проверьте, что сливной кран закрыт, клампы герметичны."],
+    ["2. Схема подачи воды", "Навстречу пару: холодная от крана → НИЖНИЙ штуцер холодильника; слив → из ВЕРХНЕГО штуцера."],
+    ["3. Проверка герметичности", "До нагрева кратковременно откройте воду на полную, убедитесь, что сухо, и перекройте воду."],
+    ["4. Разгон на максимум", "Включите плитку на 3500–4200 Вт. На первом перегоне мощность не убавляем до конца."],
+    ["5. Включение охлаждения (50°C в кубе)", "Откройте холодную воду на уверенный напор. Выходящий продукт должен быть холодным или 20–30°C."],
+    ["6. Защита от пены (80–85°C в кубе)", "Перед закипанием прислушайтесь. Если пена — убавьте на 3–5 мин до 3000 Вт, потом верните 4200 Вт."],
+    ["7. Отбор спирта-сырца (70–75°C наверху)", "Собираем всё в одну ёмкость, головы и хвосты на первом перегоне НЕ отсекаем."],
+    ["8. Остановка (98–99°C в кубе)", "Или когда крепость в струе упадёт ниже 5–10%. Выключить нагрев, остудить ниже 30–40°C, перекрыть воду, слить барду."]
+  ],
+  p2: [
+    ["1. Разбавление сырца", "Развести водой до 20–25° (залив куба не выше 3/4 объёма, напр. 28–29 л в 37-л кубе). Посчитать головы (100 мл / 1 л АС)."],
+    ["2. Набивка царг РПН (10 рулонов)", "Нижняя гладкая царга: 5 рулонов от края до края. Верхняя (ниппель ВВЕРХУ): 4 ниже, пустая камера под щуп, 5-й сверху заподлицо."],
+    ["3. Датчики температуры", "Щуп автоматики — в ниппель верхней царги. ТА-288 — в верхний ниппель узла отбора. Третий — в куб."],
+    ["4. Вода (снизу вверх) и проверка", "Кран → нижний малого доохладителя → перемычка с верхнего малого на нижний большого → слив с верхнего большого. Проверить 30 сек и перекрыть. Чёрный кран закрыть наглухо."],
+    ["5. Разгон куба", "Плитка 3500–4200 Вт, чёрный кран закрыт, автоматика в розетке. При 50°C в баке — открыть холодную воду."],
+    ["6. Закипание и выход на режим", "При ~80–86°C в кубе температура на автоматике резко пойдёт вверх (до ~78,0°C) — сразу убавить плитку до 2600–2800 Вт. Слив воды настроить слегка тёплым (30–35°C)."],
+    ["7. Работа «на себя»", "Ничего не крутить. Температура просядет (напр. до ~77,60°C), блок включит секундомер. Ждать 20 мин."],
+    ["8. Настройка стопа (Гистерезис)", "Удержать среднюю кнопку 3 сек. Для РПН и 2600–2800 Вт выставить 0,40–0,50°C (или 0.2°C на 1800–2200 Вт). Клапан откроется."],
+    ["9. Отбор «голов»", "Приоткрыть чёрный кран до 2–3 капли/сек (~300–500 мл/ч). Отобрать расчётный объём. Если клапан щёлкнет — перезапустить кнопкой."],
+    ["10. Отбор «тела» (Автопилот)", "Сменить тару на чистые 3-л банки. Открыть чёрный кран до тонкой струйки (1,6–1,9 л/ч, ~28–32 мл/мин). Крепость ~92–93°."],
+    ["11. Финиш (Отсечка хвостов)", "Автоматика перейдёт в «Старт-Стоп». Окончательный стоп при 90,5–93°C в кубе. Выключить плитку, закрыть чёрный кран, через 2–3 мин перекрыть воду."]
+  ]
+};
+
+const STORAGE_KEY = 'homecraft_journal_v1';
+let state = { checks: {}, inputs: {}, history: [] };
+
+function openTab(id, btn) {
+  document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function renderLists() {
+  Object.keys(STEPS).forEach(group => {
+    const container = document.getElementById('list-' + group);
+    container.innerHTML = '';
+    STEPS[group].forEach((item, idx) => {
+      const key = group + '_' + idx;
+      const checked = !!state.checks[key];
+      const div = document.createElement('label');
+      div.className = 'check-item' + (checked ? ' done' : '');
+      div.innerHTML = `
+        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck('${key}', this)">
+        <span class="check-text">
+          <span class="check-title">${item[0]}</span>
+          <span class="check-desc">${item[1]}</span>
+        </span>
+      `;
+      container.appendChild(div);
+    });
+    updateProgress(group);
+  });
+}
+
+function toggleCheck(key, el) {
+  state.checks[key] = el.checked;
+  el.closest('.check-item').classList.toggle('done', el.checked);
+  const group = key.split('_')[0];
+  updateProgress(group);
+  saveAll();
+}
+
+function updateProgress(group) {
+  const total = STEPS[group].length;
+  let done = 0;
+  for (let i = 0; i < total; i++) {
+    if (state.checks[group + '_' + i]) done++;
+  }
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById('prog-' + group).style.width = pct + '%';
+  document.getElementById('prog-' + group + '-txt').textContent = `${done}/${total}`;
+}
+
+function val(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+function recalc() {
+  const sugar = val('sugarKg');
+  const bWater = val('bragaWater');
+  document.getElementById('outZator').textContent = (bWater + sugar * 0.6).toFixed(1) + ' л';
+  document.getElementById('outHydro').textContent = sugar > 0 ? '1 : ' + (bWater / sugar).toFixed(1) : '—';
+
+  const ssVol = val('ssVol');
+  const ssStr = val('ssStr');
+  const ssTarget = val('ssTarget');
+  const as = ssVol * (ssStr / 100);
+  const dilWater = ssTarget > 0 ? Math.max(0, ssVol * (ssStr / ssTarget - 1)) : 0;
+  document.getElementById('outAS').textContent = as.toFixed(2) + ' л';
+  document.getElementById('outDiluteWater').textContent = dilWater.toFixed(2) + ' л';
+  document.getElementById('outCubeVol').textContent = (ssVol + dilWater).toFixed(2) + ' л';
+  document.getElementById('outHeads').textContent = Math.round(as * 100) + ' мл';
+
+  const bodyVol = val('bodyVol');
+  const bodyStr = val('bodyStr');
+  const drinkTarget = val('drinkTarget');
+  const sortWater = drinkTarget > 0 ? Math.max(0, bodyVol * (bodyStr / drinkTarget - 1)) : 0;
+  const sortTotal = (bodyVol + sortWater) * 0.983;
+  document.getElementById('outSortWater').textContent = sortWater.toFixed(2) + ' л';
+  document.getElementById('outSortTotal').textContent = sortTotal.toFixed(2) + ' л';
+}
+
+const INPUT_IDS = ['batchName','batchDate','sugarKg','bragaWater','yeast','ssVol','ssStr','ssTarget','bodyVol','bodyStr','drinkTarget','notes'];
+
+function saveAll() {
+  INPUT_IDS.forEach(id => {
+    state.inputs[id] = document.getElementById(id).value;
+  });
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const badge = document.getElementById('saveBadge');
+    badge.textContent = 'Сохранено';
+  } catch (e) {}
+}
+
+function loadAll() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = { checks: parsed.checks || {}, inputs: parsed.inputs || {}, history: parsed.history || [] };
+    }
+  } catch (e) {}
+  INPUT_IDS.forEach(id => {
+    if (state.inputs[id] !== undefined) {
+      document.getElementById(id).value = state.inputs[id];
+    }
+  });
+  renderLists();
+  recalc();
+  renderHistory();
+}
+
+function resetCurrent() {
+  if (!confirm('Сбросить все отметки во всех вкладках?')) return;
+  state.checks = {};
+  renderLists();
+  saveAll();
+}
+
+function archiveBatch() {
+  const entry = {
+    name: document.getElementById('batchName').value || 'Без названия',
+    date: document.getElementById('batchDate').value || new Date().toISOString().slice(0,10),
+    sugar: val('sugarKg'),
+    ss: `${val('ssVol')} л × ${val('ssStr')}%`,
+    body: `${val('bodyVol')} л × ${val('bodyStr')}%`
+  };
+  state.history.unshift(entry);
+  renderHistory();
+  saveAll();
+  alert('Партия сохранена в историю!');
+}
+
+function deleteHistory(idx) {
+  state.history.splice(idx, 1);
+  renderHistory();
+  saveAll();
+}
+
+function renderHistory() {
+  const box = document.getElementById('historyList');
+  if (!state.history.length) {
+    box.innerHTML = '<span style="color:var(--muted);font-size:13px;">Пока нет сохранённых партий.</span>';
+    return;
+  }
+  box.innerHTML = state.history.map((h, i) => `
+    <div class="history-item">
+      <div>
+        <strong>${h.name}</strong> <span style="color:var(--muted);">(${h.date})</span><br>
+        <span style="color:var(--muted);">Сахар: ${h.sugar} кг • Сырец: ${h.ss} • Тело: ${h.body}</span>
+      </div>
+      <button class="history-del" onclick="deleteHistory(${i})" title="Удалить">×</button>
+    </div>
+  `).join('');
+}
+
+loadAll();
+</script>
+</body>
+</html>
