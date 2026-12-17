@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Журнал перегона Homecraft</title>
+<title>Журнал перегона Homecraft • GitHub JSON</title>
 <style>
   :root {
     --bg: #121417;
@@ -23,7 +23,7 @@
     background: var(--bg);
     color: var(--text);
     line-height: 1.45;
-    padding-bottom: 80px;
+    padding-bottom: 90px;
   }
   header {
     background: #16181d;
@@ -33,8 +33,23 @@
     top: 0;
     z-index: 10;
   }
-  h1 { font-size: 18px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  h1 { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .badge { font-size: 11px; background: var(--accent-dim); color: var(--accent); padding: 3px 8px; border-radius: 12px; font-weight: 600; }
+  .badge.err { background: rgba(248,81,73,0.18); color: #ffa198; }
+  .badge.sync { background: rgba(88,166,255,0.18); color: var(--blue); }
+  .btn-gear {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .btn-gear:hover { border-color: var(--blue); }
   .tabs {
     display: flex;
     overflow-x: auto;
@@ -71,11 +86,10 @@
     margin-bottom: 14px;
   }
   .card h2 { font-size: 15px; margin-bottom: 10px; color: var(--blue); display: flex; justify-content: space-between; align-items: center; }
-  .card h3 { font-size: 14px; margin: 12px 0 6px; color: var(--warn); }
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .field { margin-bottom: 10px; }
   label.lbl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-  input[type="number"], input[type="text"], input[type="date"], textarea {
+  input[type="number"], input[type="text"], input[type="password"], input[type="date"], textarea {
     width: 100%;
     background: #0d1117;
     border: 1px solid var(--border);
@@ -132,7 +146,7 @@
   .btn {
     display: inline-block;
     width: 100%;
-    padding: 12px;
+    padding: 11px 12px;
     border-radius: 8px;
     border: none;
     font-size: 14px;
@@ -141,6 +155,8 @@
     margin-top: 6px;
   }
   .btn-primary { background: var(--accent); color: #0d1117; }
+  .btn-blue { background: var(--blue); color: #0d1117; }
+  .btn-secondary { background: #262b33; color: var(--text); border: 1px solid var(--border); }
   .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
   .history-item {
     background: #0d1117;
@@ -162,15 +178,50 @@
     cursor: pointer;
     padding: 4px 8px;
   }
+
+  /* Модалка настроек GitHub */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 50;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .modal-backdrop.open { display: flex; align-items: center; justify-content: center; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    width: 100%;
+    max-width: 480px;
+  }
+  .modal h2 { font-size: 16px; margin-bottom: 12px; color: var(--blue); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: -6px; margin-bottom: 10px; }
+  .status-log {
+    font-size: 12px;
+    color: var(--muted);
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    word-break: break-word;
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>
-    <span>🔥 Перегон Homecraft</span>
-    <span class="badge" id="saveBadge">Сохранено</span>
-  </h1>
+  <div class="top-bar">
+    <h1>
+      <span>🔥 Перегон Homecraft</span>
+      <span class="badge" id="saveBadge">Локально</span>
+    </h1>
+    <button class="btn-gear" onclick="openSettings()">⚙️ Настройка</button>
+  </div>
   <div class="tabs">
     <button class="tab-btn active" onclick="openTab('tab-passport', this)">Паспорт</button>
     <button class="tab-btn" onclick="openTab('tab-braga', this)">Брага</button>
@@ -184,30 +235,39 @@
   <!-- ВКЛАДКА 1: ПАСПОРТ И КАЛЬКУЛЯТОР -->
   <div id="tab-passport" class="tab-pane active">
     <div class="card">
+      <h2>Синхронизация с JSON на GitHub</h2>
+      <div class="grid-2">
+        <button class="btn btn-blue" onclick="pullFromGitHub()">🔄 Загрузить из GitHub</button>
+        <button class="btn btn-primary" onclick="pushToGitHub()">☁️ Сохранить в GitHub</button>
+      </div>
+      <div class="status-log" id="syncStatus">JSON-база ещё не синхронизировалась. Нажмите «⚙️ Настройка», чтобы указать токен и репозиторий.</div>
+    </div>
+
+    <div class="card">
       <h2>Текущая партия</h2>
       <div class="grid-2">
         <div class="field">
           <label class="lbl">Название / № партии</label>
-          <input type="text" id="batchName" placeholder="Сахарная №1" oninput="saveAll()">
+          <input type="text" id="batchName" placeholder="Сахарная №1" oninput="onLocalChange()">
         </div>
         <div class="field">
           <label class="lbl">Дата постановки</label>
-          <input type="date" id="batchDate" oninput="saveAll()">
+          <input type="date" id="batchDate" oninput="onLocalChange()">
         </div>
       </div>
       <div class="grid-2">
         <div class="field">
           <label class="lbl">Сахар (кг)</label>
-          <input type="number" step="0.1" id="sugarKg" value="8" oninput="recalc(); saveAll()">
+          <input type="number" step="0.1" id="sugarKg" value="8" oninput="recalc(); onLocalChange()">
         </div>
         <div class="field">
           <label class="lbl">Вода в брагу (л)</label>
-          <input type="number" step="0.1" id="bragaWater" value="32" oninput="recalc(); saveAll()">
+          <input type="number" step="0.1" id="bragaWater" value="32" oninput="recalc(); onLocalChange()">
         </div>
       </div>
       <div class="field">
         <label class="lbl">Дрожжи</label>
-        <input type="text" id="yeast" value="Турбо (1 пачка на 25-35 л)" oninput="saveAll()">
+        <input type="text" id="yeast" value="Турбо (1 пачка на 25-35 л)" oninput="onLocalChange()">
       </div>
       <div class="calc-box">
         <div class="calc-row"><span>Объём затора (~):</span><span class="calc-val" id="outZator">36.8 л</span></div>
@@ -220,16 +280,16 @@
       <div class="grid-2">
         <div class="field">
           <label class="lbl">Получено сырца (л)</label>
-          <input type="number" step="0.1" id="ssVol" value="16.1" oninput="recalc(); saveAll()">
+          <input type="number" step="0.1" id="ssVol" value="16.1" oninput="recalc(); onLocalChange()">
         </div>
         <div class="field">
           <label class="lbl">Крепость сырца (%)</label>
-          <input type="number" step="0.5" id="ssStr" value="43" oninput="recalc(); saveAll()">
+          <input type="number" step="0.5" id="ssStr" value="43" oninput="recalc(); onLocalChange()">
         </div>
       </div>
       <div class="field">
         <label class="lbl">Разбавить сырец перед 2-м до (%)</label>
-        <input type="number" step="1" id="ssTarget" value="22" oninput="recalc(); saveAll()">
+        <input type="number" step="1" id="ssTarget" value="22" oninput="recalc(); onLocalChange()">
       </div>
       <div class="calc-box">
         <div class="calc-row"><span>Чистый спирт (АС) в баке:</span><span class="calc-val" id="outAS">6.92 л</span></div>
@@ -244,16 +304,16 @@
       <div class="grid-2">
         <div class="field">
           <label class="lbl">Отобрано тела (л)</label>
-          <input type="number" step="0.1" id="bodyVol" value="5.4" oninput="recalc(); saveAll()">
+          <input type="number" step="0.1" id="bodyVol" value="5.4" oninput="recalc(); onLocalChange()">
         </div>
         <div class="field">
           <label class="lbl">Крепость тела (%)</label>
-          <input type="number" step="0.5" id="bodyStr" value="92" oninput="recalc(); saveAll()">
+          <input type="number" step="0.5" id="bodyStr" value="92" oninput="recalc(); onLocalChange()">
         </div>
       </div>
       <div class="field">
         <label class="lbl">Целевая крепость напитка (%)</label>
-        <input type="number" step="1" id="drinkTarget" value="45" oninput="recalc(); saveAll()">
+        <input type="number" step="1" id="drinkTarget" value="45" oninput="recalc(); onLocalChange()">
       </div>
       <div class="calc-box">
         <div class="calc-row"><span>Влить СПИРТ В ВОДУ. Воды нужно:</span><span class="calc-val" id="outSortWater">5.64 л</span></div>
@@ -261,9 +321,9 @@
       </div>
       <div class="field" style="margin-top:10px;">
         <label class="lbl">Заметки к партии</label>
-        <textarea id="notes" rows="2" placeholder="Показания температуры, особенности отбора..." oninput="saveAll()"></textarea>
+        <textarea id="notes" rows="2" placeholder="Показания температуры, особенности отбора..." oninput="onLocalChange()"></textarea>
       </div>
-      <button class="btn btn-primary" onclick="archiveBatch()">💾 Сохранить партию в историю</button>
+      <button class="btn btn-primary" onclick="archiveBatch()">💾 Сохранить партию в историю и JSON</button>
       <button class="btn btn-danger" onclick="resetCurrent()">↺ Сбросить все галочки</button>
     </div>
 
@@ -308,6 +368,38 @@
 
 </div>
 
+<!-- МОДАЛЬНОЕ ОКНО НАСТРОЕК GITHUB -->
+<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettings()">
+  <div class="modal">
+    <h2>⚙️ Настройка базы JSON на GitHub</h2>
+    <div class="field">
+      <label class="lbl">GitHub Token (PAT)</label>
+      <input type="password" id="ghToken" placeholder="ghp_... или github_pat_...">
+      <div class="hint">Нужен доступ на чтение и запись содержимого репозитория (Contents: Read & Write). Сохраняется только в этом браузере.</div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label class="lbl">Владелец (owner)</label>
+        <input type="text" id="ghOwner" placeholder="ivanov">
+      </div>
+      <div class="field">
+        <label class="lbl">Репозиторий (repo)</label>
+        <input type="text" id="ghRepo" placeholder="homecraft-journal">
+      </div>
+    </div>
+    <div class="field">
+      <label class="lbl">Путь к JSON-файлу в репозитории</label>
+      <input type="text" id="ghPath" placeholder="data/homecraft-db.json" value="data/homecraft-db.json">
+    </div>
+    <div class="field">
+      <label class="lbl">Ветка (branch, по умолчанию main)</label>
+      <input type="text" id="ghBranch" placeholder="main" value="main">
+    </div>
+    <button class="btn btn-primary" onclick="saveSettingsAndSync()">Сохранить и синхронизировать</button>
+    <button class="btn btn-secondary" onclick="closeSettings()">Закрыть</button>
+  </div>
+</div>
+
 <script>
 const STEPS = {
   braga: [
@@ -346,8 +438,34 @@ const STEPS = {
   ]
 };
 
-const STORAGE_KEY = 'homecraft_journal_v1';
-let state = { checks: {}, inputs: {}, history: [] };
+const LOCAL_KEY = 'homecraft_github_journal_v1';
+const INPUT_IDS = ['batchName','batchDate','sugarKg','bragaWater','yeast','ssVol','ssStr','ssTarget','bodyVol','bodyStr','drinkTarget','notes'];
+
+let appData = {
+  updatedAt: '',
+  checks: {},
+  inputs: {},
+  history: []
+};
+
+let ghConfig = {
+  token: '',
+  owner: '',
+  repo: '',
+  path: 'data/homecraft-db.json',
+  branch: 'main',
+  fileSha: ''
+};
+
+function setBadge(text, cls = '') {
+  const b = document.getElementById('saveBadge');
+  b.textContent = text;
+  b.className = 'badge ' + cls;
+}
+
+function setStatus(msg) {
+  document.getElementById('syncStatus').textContent = msg;
+}
 
 function openTab(id, btn) {
   document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
@@ -356,13 +474,79 @@ function openTab(id, btn) {
   btn.classList.add('active');
 }
 
+function openSettings() {
+  document.getElementById('ghToken').value = ghConfig.token || '';
+  document.getElementById('ghOwner').value = ghConfig.owner || '';
+  document.getElementById('ghRepo').value = ghConfig.repo || '';
+  document.getElementById('ghPath').value = ghConfig.path || 'data/homecraft-db.json';
+  document.getElementById('ghBranch').value = ghConfig.branch || 'main';
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+async function saveSettingsAndSync() {
+  ghConfig.token = document.getElementById('ghToken').value.trim();
+  ghConfig.owner = document.getElementById('ghOwner').value.trim();
+  ghConfig.repo = document.getElementById('ghRepo').value.trim();
+  ghConfig.path = (document.getElementById('ghPath').value.trim() || 'data/homecraft-db.json').replace(/^\/+/, '');
+  ghConfig.branch = document.getElementById('ghBranch').value.trim() || 'main';
+  saveLocal();
+  closeSettings();
+  await pullFromGitHub(true);
+}
+
+function collectInputsToData() {
+  INPUT_IDS.forEach(id => {
+    appData.inputs[id] = document.getElementById(id).value;
+  });
+  appData.updatedAt = new Date().toISOString();
+}
+
+function applyDataToInputs() {
+  INPUT_IDS.forEach(id => {
+    if (appData.inputs && appData.inputs[id] !== undefined) {
+      document.getElementById(id).value = appData.inputs[id];
+    }
+  });
+  renderLists();
+  recalc();
+  renderHistory();
+}
+
+function saveLocal() {
+  collectInputsToData();
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({ appData, ghConfig }));
+  } catch (e) {}
+}
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.appData) appData = { ...appData, ...parsed.appData };
+      if (parsed.ghConfig) ghConfig = { ...ghConfig, ...parsed.ghConfig };
+    }
+  } catch (e) {}
+  applyDataToInputs();
+}
+
+function onLocalChange() {
+  saveLocal();
+  setBadge('Изменено', 'sync');
+}
+
 function renderLists() {
   Object.keys(STEPS).forEach(group => {
     const container = document.getElementById('list-' + group);
     container.innerHTML = '';
     STEPS[group].forEach((item, idx) => {
       const key = group + '_' + idx;
-      const checked = !!state.checks[key];
+      const checked = !!(appData.checks && appData.checks[key]);
       const div = document.createElement('label');
       div.className = 'check-item' + (checked ? ' done' : '');
       div.innerHTML = `
@@ -379,18 +563,18 @@ function renderLists() {
 }
 
 function toggleCheck(key, el) {
-  state.checks[key] = el.checked;
+  appData.checks[key] = el.checked;
   el.closest('.check-item').classList.toggle('done', el.checked);
   const group = key.split('_')[0];
   updateProgress(group);
-  saveAll();
+  onLocalChange();
 }
 
 function updateProgress(group) {
   const total = STEPS[group].length;
   let done = 0;
   for (let i = 0; i < total; i++) {
-    if (state.checks[group + '_' + i]) done++;
+    if (appData.checks && appData.checks[group + '_' + i]) done++;
   }
   const pct = total ? Math.round((done / total) * 100) : 0;
   document.getElementById('prog-' + group).style.width = pct + '%';
@@ -424,82 +608,186 @@ function recalc() {
   document.getElementById('outSortTotal').textContent = sortTotal.toFixed(2) + ' л';
 }
 
-const INPUT_IDS = ['batchName','batchDate','sugarKg','bragaWater','yeast','ssVol','ssStr','ssTarget','bodyVol','bodyStr','drinkTarget','notes'];
-
-function saveAll() {
-  INPUT_IDS.forEach(id => {
-    state.inputs[id] = document.getElementById(id).value;
-  });
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    const badge = document.getElementById('saveBadge');
-    badge.textContent = 'Сохранено';
-  } catch (e) {}
-}
-
-function loadAll() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      state = { checks: parsed.checks || {}, inputs: parsed.inputs || {}, history: parsed.history || [] };
-    }
-  } catch (e) {}
-  INPUT_IDS.forEach(id => {
-    if (state.inputs[id] !== undefined) {
-      document.getElementById(id).value = state.inputs[id];
-    }
-  });
-  renderLists();
-  recalc();
-  renderHistory();
-}
-
 function resetCurrent() {
-  if (!confirm('Сбросить все отметки во всех вкладках?')) return;
-  state.checks = {};
+  if (!confirm('Сбросить все галочки во всех вкладках?')) return;
+  appData.checks = {};
   renderLists();
-  saveAll();
+  onLocalChange();
 }
 
-function archiveBatch() {
+async function archiveBatch() {
   const entry = {
     name: document.getElementById('batchName').value || 'Без названия',
     date: document.getElementById('batchDate').value || new Date().toISOString().slice(0,10),
     sugar: val('sugarKg'),
     ss: `${val('ssVol')} л × ${val('ssStr')}%`,
-    body: `${val('bodyVol')} л × ${val('bodyStr')}%`
+    body: `${val('bodyVol')} л × ${val('bodyStr')}%`,
+    notes: document.getElementById('notes').value || ''
   };
-  state.history.unshift(entry);
+  appData.history.unshift(entry);
   renderHistory();
-  saveAll();
-  alert('Партия сохранена в историю!');
+  saveLocal();
+  await pushToGitHub();
 }
 
-function deleteHistory(idx) {
-  state.history.splice(idx, 1);
+async function deleteHistory(idx) {
+  appData.history.splice(idx, 1);
   renderHistory();
-  saveAll();
+  saveLocal();
+  await pushToGitHub();
 }
 
 function renderHistory() {
   const box = document.getElementById('historyList');
-  if (!state.history.length) {
+  if (!appData.history || !appData.history.length) {
     box.innerHTML = '<span style="color:var(--muted);font-size:13px;">Пока нет сохранённых партий.</span>';
     return;
   }
-  box.innerHTML = state.history.map((h, i) => `
+  box.innerHTML = appData.history.map((h, i) => `
     <div class="history-item">
       <div>
-        <strong>${h.name}</strong> <span style="color:var(--muted);">(${h.date})</span><br>
-        <span style="color:var(--muted);">Сахар: ${h.sugar} кг • Сырец: ${h.ss} • Тело: ${h.body}</span>
+        <strong>${escapeHtml(h.name)}</strong> <span style="color:var(--muted);">(${escapeHtml(h.date)})</span><br>
+        <span style="color:var(--muted);">Сахар: ${h.sugar} кг • Сырец: ${escapeHtml(h.ss)} • Тело: ${escapeHtml(h.body)}</span>
       </div>
       <button class="history-del" onclick="deleteHistory(${i})" title="Удалить">×</button>
     </div>
   `).join('');
 }
 
-loadAll();
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function base64ToUtf8(b64) {
+  const bin = atob(b64.replace(/\n/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function checkConfig() {
+  if (!ghConfig.token || !ghConfig.owner || !ghConfig.repo || !ghConfig.path) {
+    setStatus('Не заполнены токен, владелец или репозиторий. Откройте «⚙️ Настройка».');
+    setBadge('Нет настроек', 'err');
+    return false;
+  }
+  return true;
+}
+
+function apiUrl() {
+  const cleanPath = ghConfig.path.split('/').map(encodeURIComponent).join('/');
+  return `https://api.github.com/repos/${encodeURIComponent(ghConfig.owner)}/${encodeURIComponent(ghConfig.repo)}/contents/${cleanPath}`;
+}
+
+async function pullFromGitHub(createIfMissing = false) {
+  if (!checkConfig()) return;
+  setBadge('Загрузка...', 'sync');
+  setStatus('Читаю JSON из GitHub...');
+  try {
+    const res = await fetch(`${apiUrl()}?ref=${encodeURIComponent(ghConfig.branch || 'main')}`, {
+      headers: {
+        'Authorization': `Bearer ${ghConfig.token}`,
+        'Accept': 'application/vnd.github+json'
+      }
+    });
+    if (res.status === 404) {
+      ghConfig.fileSha = '';
+      saveLocal();
+      if (createIfMissing) {
+        setStatus('Файл JSON ещё не создан — создаю в GitHub...');
+        await pushToGitHub();
+      } else {
+        setBadge('Нет файла', 'sync');
+        setStatus(`Файл ${ghConfig.path} ещё не существует. Нажмите «Сохранить в GitHub», чтобы создать его.`);
+      }
+      return;
+    }
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`HTTP ${res.status}: ${errText}`);
+    }
+    const json = await res.json();
+    ghConfig.fileSha = json.sha || '';
+    const decoded = JSON.parse(base64ToUtf8(json.content || ''));
+    appData = {
+      updatedAt: decoded.updatedAt || '',
+      checks: decoded.checks || {},
+      inputs: decoded.inputs || {},
+      history: decoded.history || []
+    };
+    saveLocal();
+    applyDataToInputs();
+    setBadge('GitHub OK');
+    setStatus(`Загружено из ${ghConfig.owner}/${ghConfig.repo} (${ghConfig.path}).`);
+  } catch (err) {
+    setBadge('Ошибка', 'err');
+    setStatus('Ошибка загрузки: ' + err.message);
+  }
+}
+
+async function pushToGitHub() {
+  if (!checkConfig()) return;
+  saveLocal();
+  setBadge('Сохранение...', 'sync');
+  setStatus('Отправляю JSON в GitHub...');
+  try {
+    // Сначала пробуем получить актуальный sha, чтобы избежать конфликтов
+    const headRes = await fetch(`${apiUrl()}?ref=${encodeURIComponent(ghConfig.branch || 'main')}`, {
+      headers: {
+        'Authorization': `Bearer ${ghConfig.token}`,
+        'Accept': 'application/vnd.github+json'
+      }
+    });
+    if (headRes.ok) {
+      const headJson = await headRes.json();
+      ghConfig.fileSha = headJson.sha || '';
+    } else if (headRes.status === 404) {
+      ghConfig.fileSha = '';
+    }
+
+    const payload = {
+      message: `Обновление журнала перегона (${new Date().toLocaleString('ru-RU')})`,
+      content: utf8ToBase64(JSON.stringify(appData, null, 2)),
+      branch: ghConfig.branch || 'main'
+    };
+    if (ghConfig.fileSha) payload.sha = ghConfig.fileSha;
+
+    const putRes = await fetch(apiUrl(), {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${ghConfig.token}`,
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!putRes.ok) {
+      const errText = await putRes.text();
+      throw new Error(`HTTP ${putRes.status}: ${errText}`);
+    }
+    const putJson = await putRes.json();
+    ghConfig.fileSha = putJson.content?.sha || ghConfig.fileSha;
+    saveLocal();
+    setBadge('GitHub OK');
+    setStatus(`JSON сохранён в ${ghConfig.owner}/${ghConfig.repo} → ${ghConfig.path}`);
+  } catch (err) {
+    setBadge('Ошибка', 'err');
+    setStatus('Ошибка сохранения в GitHub: ' + err.message);
+  }
+}
+
+loadLocal();
+if (ghConfig.token && ghConfig.owner && ghConfig.repo) {
+  pullFromGitHub(false);
+}
 </script>
 </body>
 </html>
