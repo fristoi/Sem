@@ -111,6 +111,10 @@
   }
   .calc-row { display: flex; justify-content: space-between; padding: 3px 0; }
   .calc-val { font-weight: 700; color: var(--accent); }
+  .dyn {
+    color: var(--accent);
+    font-weight: 700;
+  }
   .progress-wrap { background: #0d1117; height: 8px; border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
   .progress-bar { height: 100%; background: var(--accent); width: 0%; transition: width 0.25s; }
   .check-item {
@@ -131,6 +135,7 @@
     accent-color: var(--accent);
   }
   .check-item.done .check-text { color: var(--muted); text-decoration: line-through; }
+  .check-item.done .dyn { color: var(--muted); }
   .check-title { font-weight: 600; font-size: 14px; color: var(--text); display: block; margin-bottom: 2px; }
   .check-desc { font-size: 13px; color: var(--muted); display: block; }
   .check-item.done .check-title { color: var(--muted); }
@@ -403,9 +408,9 @@
 <script>
 const STEPS = {
   braga: [
-    ["1. Гидромодуль 1:4", "На 8 кг сахара — 32 л чистой воды и 1 пачка спиртовых турбо-дрожжей (на 25–35 л). Объём затора ~36,8 л."],
-    ["2. Сначала тёплая вода", "Залейте в чистую флягу воду температурой 28–30°C (не кипяток и не ледяную)."],
-    ["3. Растворение сахара", "Всыпьте сахар и тщательно размешайте до полного растворения кристаллов."],
+    ["1. Гидромодуль и закладка", "На <span class='dyn' data-dyn='sugar'>8</span> кг сахара — <span class='dyn' data-dyn='bWater'>32</span> л чистой воды и 1 пачка спиртовых турбо-дрожжей (на 25–35 л). Объём затора ~<span class='dyn' data-dyn='zator'>36.8</span> л."],
+    ["2. Сначала тёплая вода", "Залейте в чистую флягу <span class='dyn' data-dyn='bWater'>32</span> л воды температурой 28–30°C (не кипяток и не ледяную)."],
+    ["3. Растворение сахара", "Всыпьте <span class='dyn' data-dyn='sugar'>8</span> кг сахара и тщательно размешайте до полного растворения кристаллов."],
     ["4. Внесение турбо-дрожжей", "Рассыпьте пачку по поверхности, дайте 10–15 мин размокнуть, аккуратно перемешайте. Закройте крышку с гидрозатвором."],
     ["5. Активное брожение", "Держите при 22–26°C (3–5 дней). Готовность: гидрозатвор замолчал, шипение прекратилось, брага горькая без сладости."],
     ["6. Осветление в холоде (+2…+10°C)", "Вынесите флягу в прохладное место на 1,5–2 суток (не замораживая!). Дрожжи осядут плотным слоем."],
@@ -424,7 +429,7 @@ const STEPS = {
     ["8. Остановка (98–99°C в кубе)", "Или когда крепость в струе упадёт ниже 5–10%. Выключить нагрев, остудить ниже 30–40°C, перекрыть воду, слить барду."]
   ],
   p2: [
-    ["1. Разбавление сырца", "Развести водой до 20–25° (залив куба не выше 3/4 объёма, напр. 28–29 л в 37-л кубе). Посчитать головы (100 мл / 1 л АС)."],
+    ["1. Разбавление сырца", "Сырец (<span class='dyn' data-dyn='ssVol'>16.1</span> л × <span class='dyn' data-dyn='ssStr'>43</span>°) развести до <span class='dyn' data-dyn='ssTarget'>22</span>°: долить <span class='dyn' data-dyn='dilWater'>15.36 л</span> воды (итого в кубе <span class='dyn' data-dyn='cubeVol'>31.46 л</span>, АС = <span class='dyn' data-dyn='as'>6.92 л</span>). Голов к отбору: <span class='dyn' data-dyn='heads'>692 мл</span>."],
     ["2. Набивка царг РПН (10 рулонов)", "Нижняя гладкая царга: 5 рулонов от края до края. Верхняя (ниппель ВВЕРХУ): 4 ниже, пустая камера под щуп, 5-й сверху заподлицо."],
     ["3. Датчики температуры", "Щуп автоматики — в ниппель верхней царги. ТА-288 — в верхний ниппель узла отбора. Третий — в куб."],
     ["4. Вода (снизу вверх) и проверка", "Кран → нижний малого доохладителя → перемычка с верхнего малого на нижний большого → слив с верхнего большого. Проверить 30 сек и перекрыть. Чёрный кран закрыть наглухо."],
@@ -432,7 +437,7 @@ const STEPS = {
     ["6. Закипание и выход на режим", "При ~80–86°C в кубе температура на автоматике резко пойдёт вверх (до ~78,0°C) — сразу убавить плитку до 2600–2800 Вт. Слив воды настроить слегка тёплым (30–35°C)."],
     ["7. Работа «на себя»", "Ничего не крутить. Температура просядет (напр. до ~77,60°C), блок включит секундомер. Ждать 20 мин."],
     ["8. Настройка стопа (Гистерезис)", "Удержать среднюю кнопку 3 сек. Для РПН и 2600–2800 Вт выставить 0,40–0,50°C (или 0.2°C на 1800–2200 Вт). Клапан откроется."],
-    ["9. Отбор «голов»", "Приоткрыть чёрный кран до 2–3 капли/сек (~300–500 мл/ч). Отобрать расчётный объём. Если клапан щёлкнет — перезапустить кнопкой."],
+    ["9. Отбор «голов»", "Приоткрыть чёрный кран до 2–3 капли/сек (скорость ~300–500 мл/ч). Отобрать ровно <span class='dyn' data-dyn='heads'>692 мл</span> (<span class='dyn' data-dyn='headsTime'>~1.4–2.3 ч</span>). Если клапан щёлкнет — перезапустить кнопкой."],
     ["10. Отбор «тела» (Автопилот)", "Сменить тару на чистые 3-л банки. Открыть чёрный кран до тонкой струйки (1,6–1,9 л/ч, ~28–32 мл/мин). Крепость ~92–93°."],
     ["11. Финиш (Отсечка хвостов)", "Автоматика перейдёт в «Старт-Стоп». Окончательный стоп при 90,5–93°C в кубе. Выключить плитку, закрыть чёрный кран, через 2–3 мин перекрыть воду."]
   ]
@@ -583,10 +588,19 @@ function updateProgress(group) {
 
 function val(id) { return parseFloat(document.getElementById(id).value) || 0; }
 
+function updateDynamicText(map) {
+  Object.keys(map).forEach(key => {
+    document.querySelectorAll(`[data-dyn="${key}"]`).forEach(el => {
+      el.textContent = map[key];
+    });
+  });
+}
+
 function recalc() {
   const sugar = val('sugarKg');
   const bWater = val('bragaWater');
-  document.getElementById('outZator').textContent = (bWater + sugar * 0.6).toFixed(1) + ' л';
+  const zator = bWater + sugar * 0.6;
+  document.getElementById('outZator').textContent = zator.toFixed(1) + ' л';
   document.getElementById('outHydro').textContent = sugar > 0 ? '1 : ' + (bWater / sugar).toFixed(1) : '—';
 
   const ssVol = val('ssVol');
@@ -594,10 +608,15 @@ function recalc() {
   const ssTarget = val('ssTarget');
   const as = ssVol * (ssStr / 100);
   const dilWater = ssTarget > 0 ? Math.max(0, ssVol * (ssStr / ssTarget - 1)) : 0;
+  const cubeVol = ssVol + dilWater;
+  const headsMl = Math.round(as * 100);
+  const tMin = (headsMl / 500).toFixed(1);
+  const tMax = (headsMl / 300).toFixed(1);
+
   document.getElementById('outAS').textContent = as.toFixed(2) + ' л';
   document.getElementById('outDiluteWater').textContent = dilWater.toFixed(2) + ' л';
-  document.getElementById('outCubeVol').textContent = (ssVol + dilWater).toFixed(2) + ' л';
-  document.getElementById('outHeads').textContent = Math.round(as * 100) + ' мл';
+  document.getElementById('outCubeVol').textContent = cubeVol.toFixed(2) + ' л';
+  document.getElementById('outHeads').textContent = headsMl + ' мл';
 
   const bodyVol = val('bodyVol');
   const bodyStr = val('bodyStr');
@@ -606,12 +625,28 @@ function recalc() {
   const sortTotal = (bodyVol + sortWater) * 0.983;
   document.getElementById('outSortWater').textContent = sortWater.toFixed(2) + ' л';
   document.getElementById('outSortTotal').textContent = sortTotal.toFixed(2) + ' л';
+
+  // Подстановка актуальных цифр прямо внутрь шагов инструкций
+  updateDynamicText({
+    sugar: sugar,
+    bWater: bWater,
+    zator: zator.toFixed(1),
+    ssVol: ssVol,
+    ssStr: ssStr,
+    ssTarget: ssTarget,
+    dilWater: dilWater.toFixed(2) + ' л',
+    cubeVol: cubeVol.toFixed(2) + ' л',
+    as: as.toFixed(2) + ' л',
+    heads: headsMl + ' мл',
+    headsTime: `~${tMin}–${tMax} ч`
+  });
 }
 
 function resetCurrent() {
   if (!confirm('Сбросить все галочки во всех вкладках?')) return;
   appData.checks = {};
   renderLists();
+  recalc();
   onLocalChange();
 }
 
@@ -738,7 +773,6 @@ async function pushToGitHub() {
   setBadge('Сохранение...', 'sync');
   setStatus('Отправляю JSON в GitHub...');
   try {
-    // Сначала пробуем получить актуальный sha, чтобы избежать конфликтов
     const headRes = await fetch(`${apiUrl()}?ref=${encodeURIComponent(ghConfig.branch || 'main')}`, {
       headers: {
         'Authorization': `Bearer ${ghConfig.token}`,
