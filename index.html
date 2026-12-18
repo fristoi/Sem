@@ -184,7 +184,6 @@
     padding: 4px 8px;
   }
 
-  /* Модалка настроек GitHub */
   .modal-backdrop {
     display: none;
     position: fixed;
@@ -237,7 +236,6 @@
 
 <div class="container">
 
-  <!-- ВКЛАДКА 1: ПАСПОРТ И КАЛЬКУЛЯТОР -->
   <div id="tab-passport" class="tab-pane active">
     <div class="card">
       <h2>Синхронизация с JSON на GitHub</h2>
@@ -245,7 +243,7 @@
         <button class="btn btn-blue" onclick="pullFromGitHub()">🔄 Загрузить из GitHub</button>
         <button class="btn btn-primary" onclick="pushToGitHub()">☁️ Сохранить в GitHub</button>
       </div>
-      <div class="status-log" id="syncStatus">JSON-база ещё не синхронизировалась. Нажмите «⚙️ Настройка», чтобы указать токен и репозиторий.</div>
+      <div class="status-log" id="syncStatus">Данные загружены из локального кэша. При необходимости нажмите «🔄 Загрузить из GitHub».</div>
     </div>
 
     <div class="card">
@@ -338,7 +336,6 @@
     </div>
   </div>
 
-  <!-- ВКЛАДКА 2: БРАГА -->
   <div id="tab-braga" class="tab-pane">
     <div class="card">
       <h2>Постановка и осветление браги <span id="prog-braga-txt" style="font-size:12px;color:var(--muted);">0/9</span></h2>
@@ -347,7 +344,6 @@
     </div>
   </div>
 
-  <!-- ВКЛАДКА 3: 1-Й ПЕРЕГОН -->
   <div id="tab-p1" class="tab-pane">
     <div class="card">
       <h2>Первый перегон (Pot-Still) <span id="prog-p1-txt" style="font-size:12px;color:var(--muted);">0/8</span></h2>
@@ -359,7 +355,6 @@
     </div>
   </div>
 
-  <!-- ВКЛАДКА 4: 2-Й ПЕРЕГОН -->
   <div id="tab-p2" class="tab-pane">
     <div class="card">
       <h2>Второй перегон (Ректификация Homecraft) <span id="prog-p2-txt" style="font-size:12px;color:var(--muted);">0/11</span></h2>
@@ -373,23 +368,22 @@
 
 </div>
 
-<!-- МОДАЛЬНОЕ ОКНО НАСТРОЕК GITHUB -->
 <div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettings()">
   <div class="modal">
     <h2>⚙️ Настройка базы JSON на GitHub</h2>
     <div class="field">
-      <label class="lbl">GitHub Token (PAT)</label>
+      <label class="lbl">Общий GitHub Token (PAT)</label>
       <input type="password" id="ghToken" placeholder="ghp_... или github_pat_...">
-      <div class="hint">Нужен доступ на чтение и запись содержимого репозитория (Contents: Read & Write). Сохраняется только в этом браузере.</div>
+      <div class="hint">Синхронизируется с общим ключом хаба (hub_gh_token) в localStorage. Нужен доступ Contents: Read & Write.</div>
     </div>
     <div class="grid-2">
       <div class="field">
         <label class="lbl">Владелец (owner)</label>
-        <input type="text" id="ghOwner" placeholder="ivanov">
+        <input type="text" id="ghOwner" placeholder="fristoi">
       </div>
       <div class="field">
         <label class="lbl">Репозиторий (repo)</label>
-        <input type="text" id="ghRepo" placeholder="homecraft-journal">
+        <input type="text" id="ghRepo" placeholder="sem">
       </div>
     </div>
     <div class="field">
@@ -406,6 +400,10 @@
 </div>
 
 <script>
+const SHARED_TOKEN_KEY = 'hub_gh_token';
+const LOCAL_KEY = 'homecraft_github_journal_v1';
+const INPUT_IDS = ['batchName','batchDate','sugarKg','bragaWater','yeast','ssVol','ssStr','ssTarget','bodyVol','bodyStr','drinkTarget','notes'];
+
 const STEPS = {
   braga: [
     ["1. Гидромодуль и закладка", "На <span class='dyn' data-dyn='sugar'>8</span> кг сахара — <span class='dyn' data-dyn='bWater'>32</span> л чистой воды и 1 пачка спиртовых турбо-дрожжей (на 25–35 л). Объём затора ~<span class='dyn' data-dyn='zator'>36.8</span> л."],
@@ -443,9 +441,6 @@ const STEPS = {
   ]
 };
 
-const LOCAL_KEY = 'homecraft_github_journal_v1';
-const INPUT_IDS = ['batchName','batchDate','sugarKg','bragaWater','yeast','ssVol','ssStr','ssTarget','bodyVol','bodyStr','drinkTarget','notes'];
-
 let appData = {
   updatedAt: '',
   checks: {},
@@ -455,12 +450,30 @@ let appData = {
 
 let ghConfig = {
   token: '',
-  owner: '',
-  repo: '',
+  owner: 'fristoi',
+  repo: 'sem',
   path: 'data/homecraft-db.json',
   branch: 'main',
   fileSha: ''
 };
+
+function getSharedToken() {
+  try {
+    return (localStorage.getItem(SHARED_TOKEN_KEY) || '').trim();
+  } catch (e) {
+    return '';
+  }
+}
+
+function setSharedToken(token) {
+  try {
+    if (token) localStorage.setItem(SHARED_TOKEN_KEY, token);
+  } catch (e) {}
+}
+
+function effectiveToken() {
+  return (ghConfig.token || '').trim() || getSharedToken();
+}
 
 function setBadge(text, cls = '') {
   const b = document.getElementById('saveBadge');
@@ -480,9 +493,9 @@ function openTab(id, btn) {
 }
 
 function openSettings() {
-  document.getElementById('ghToken').value = ghConfig.token || '';
-  document.getElementById('ghOwner').value = ghConfig.owner || '';
-  document.getElementById('ghRepo').value = ghConfig.repo || '';
+  document.getElementById('ghToken').value = effectiveToken();
+  document.getElementById('ghOwner').value = ghConfig.owner || 'fristoi';
+  document.getElementById('ghRepo').value = ghConfig.repo || 'sem';
   document.getElementById('ghPath').value = ghConfig.path || 'data/homecraft-db.json';
   document.getElementById('ghBranch').value = ghConfig.branch || 'main';
   document.getElementById('settingsModal').classList.add('open');
@@ -493,9 +506,11 @@ function closeSettings() {
 }
 
 async function saveSettingsAndSync() {
-  ghConfig.token = document.getElementById('ghToken').value.trim();
-  ghConfig.owner = document.getElementById('ghOwner').value.trim();
-  ghConfig.repo = document.getElementById('ghRepo').value.trim();
+  const token = document.getElementById('ghToken').value.trim();
+  ghConfig.token = token;
+  if (token) setSharedToken(token);
+  ghConfig.owner = document.getElementById('ghOwner').value.trim() || 'fristoi';
+  ghConfig.repo = document.getElementById('ghRepo').value.trim() || 'sem';
   ghConfig.path = (document.getElementById('ghPath').value.trim() || 'data/homecraft-db.json').replace(/^\/+/, '');
   ghConfig.branch = document.getElementById('ghBranch').value.trim() || 'main';
   saveLocal();
@@ -626,7 +641,6 @@ function recalc() {
   document.getElementById('outSortWater').textContent = sortWater.toFixed(2) + ' л';
   document.getElementById('outSortTotal').textContent = sortTotal.toFixed(2) + ' л';
 
-  // Подстановка актуальных цифр прямо внутрь шагов инструкций
   updateDynamicText({
     sugar: sugar,
     bWater: bWater,
@@ -708,7 +722,8 @@ function base64ToUtf8(b64) {
 }
 
 function checkConfig() {
-  if (!ghConfig.token || !ghConfig.owner || !ghConfig.repo || !ghConfig.path) {
+  const token = effectiveToken();
+  if (!token || !ghConfig.owner || !ghConfig.repo || !ghConfig.path) {
     setStatus('Не заполнены токен, владелец или репозиторий. Откройте «⚙️ Настройка».');
     setBadge('Нет настроек', 'err');
     return false;
@@ -723,12 +738,13 @@ function apiUrl() {
 
 async function pullFromGitHub(createIfMissing = false) {
   if (!checkConfig()) return;
+  const token = effectiveToken();
   setBadge('Загрузка...', 'sync');
   setStatus('Читаю JSON из GitHub...');
   try {
     const res = await fetch(`${apiUrl()}?ref=${encodeURIComponent(ghConfig.branch || 'main')}`, {
       headers: {
-        'Authorization': `Bearer ${ghConfig.token}`,
+        'Authorization': `Bearer ${token}`,
         'Accept': 'application/vnd.github+json'
       }
     });
@@ -763,19 +779,20 @@ async function pullFromGitHub(createIfMissing = false) {
     setStatus(`Загружено из ${ghConfig.owner}/${ghConfig.repo} (${ghConfig.path}).`);
   } catch (err) {
     setBadge('Ошибка', 'err');
-    setStatus('Ошибка загрузки: ' + err.message);
+    setStatus('Ошибка загрузки (остались локальные данные): ' + err.message);
   }
 }
 
 async function pushToGitHub() {
   if (!checkConfig()) return;
+  const token = effectiveToken();
   saveLocal();
   setBadge('Сохранение...', 'sync');
   setStatus('Отправляю JSON в GitHub...');
   try {
     const headRes = await fetch(`${apiUrl()}?ref=${encodeURIComponent(ghConfig.branch || 'main')}`, {
       headers: {
-        'Authorization': `Bearer ${ghConfig.token}`,
+        'Authorization': `Bearer ${token}`,
         'Accept': 'application/vnd.github+json'
       }
     });
@@ -796,7 +813,7 @@ async function pushToGitHub() {
     const putRes = await fetch(apiUrl(), {
       method: 'PUT',
       headers: {
-        'Authorization': `Bearer ${ghConfig.token}`,
+        'Authorization': `Bearer ${token}`,
         'Accept': 'application/vnd.github+json',
         'Content-Type': 'application/json'
       },
@@ -809,6 +826,7 @@ async function pushToGitHub() {
     }
     const putJson = await putRes.json();
     ghConfig.fileSha = putJson.content?.sha || ghConfig.fileSha;
+    if (token) setSharedToken(token);
     saveLocal();
     setBadge('GitHub OK');
     setStatus(`JSON сохранён в ${ghConfig.owner}/${ghConfig.repo} → ${ghConfig.path}`);
@@ -819,7 +837,7 @@ async function pushToGitHub() {
 }
 
 loadLocal();
-if (ghConfig.token && ghConfig.owner && ghConfig.repo) {
+if (effectiveToken() && ghConfig.owner && ghConfig.repo) {
   pullFromGitHub(false);
 }
 </script>
